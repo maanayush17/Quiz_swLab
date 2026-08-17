@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Profile - {{ user.username }} - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1000px; margin: 40px auto;">
+  
+  <!-- Profile Header Card -->
+  <div style="background: var(--grad-dark-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 36px; margin-bottom: 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+    <div style="display: flex; align-items: center; gap: 20px;">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--grad-primary); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: white; box-shadow: var(--shadow-glow);">
+        {{ user.username|slice:":1"|upper }}
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
+          <h1 style="font-size: 1.8rem;">{{ user.get_full_name|default:user.username }}</h1>
+          {% if profile.is_setter %}
+            <span class="badge badge-easy">👑 Quiz Setter (Approved)</span>
+          {% elif profile.is_pending_setter_approval %}
+            <span class="badge badge-medium">⏳ Setter (Pending Admin Approval)</span>
+          {% else %}
+            <span class="badge badge-easy">🎓 Student Attender</span>
+          {% endif %}
+        </div>
+        <p style="color: var(--text-secondary); font-size: 0.95rem;">@{{ user.username }} • {{ user.email|default:'No email set' }}</p>
+        {% if profile.bio %}
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 6px;">"{{ profile.bio }}"</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div>
+      {% if profile.is_setter %}
+        <a href="{% url 'quizzes:setter_dashboard' %}" class="btn btn-outline-primary">
+          👑 Open Host Studio
+        </a>
+      {% elif profile.is_pending_setter_approval %}
+        <div style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--accent-amber); border-radius: var(--radius-md); padding: 10px 16px; font-size: 0.85rem; color: #fde68a;">
+          ⏳ <strong>Pending Admin Review</strong><br>
+          <span style="font-size: 0.8rem; opacity: 0.9;">Admins can approve this account in the Admin Portal.</span>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Performance Stats Matrix -->
+  <div class="stats-grid" style="margin-bottom: 36px;">
+    <div class="stat-card">
+      <div class="stat-num">{{ total_attempts_count }}</div>
+      <div class="stat-label">Quizzes Attempted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color: var(--accent-emerald);">{{ passed_count }}</div>
+      <div class="stat-label">Passed Certifications</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ avg_score }}%</div>
+      <div class="stat-label">Average Score</div>
+    </div>
+    {% if profile.is_setter %}
+      <div class="stat-card">
+        <div class="stat-num" style="color: var(--accent-purple);">{{ created_quizzes.count }}</div>
+        <div class="stat-label">Quizzes Hosted</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Main Content Tabs / Layout -->
+  <div style="display: grid; grid-template-columns: 1fr 340px; gap: 28px;">
+    
+    <!-- Left Column: Quiz Attempts History -->
+    <div>
+      <div class="table-container">
+        <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-subtle);">
+          <h2 style="font-size: 1.25rem;">📜 Your Assessment History</h2>
+        </div>
+
+        {% if attempts %}
+          <div style="overflow-x: auto;">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Quiz</th>
+                  <th>Score</th>
+                  <th>Result</th>
+                  <th>Time Taken</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for att in attempts %}
+                  <tr>
+                    <td>
+                      <div style="font-weight: 700;">{{ att.quiz.title }}</div>
+                      <div style="font-size: 0.8rem; color: var(--text-muted);">{{ att.completed_at|date:"M d, Y" }}</div>
+                    </td>
+                    <td>
+                      <div style="font-weight: 700; color: {% if att.passed %}var(--accent-emerald){% else %}var(--accent-rose){% endif %};">
+                        {{ att.percentage }}%
+                      </div>
+                      <div style="font-size: 0.75rem; color: var(--text-muted);">({{ att.score }}/{{ att.total_marks }})</div>
+                    </td>
+                    <td>
+                      {% if att.passed %}
+                        <span class="badge badge-easy">Passed</span>
+                      {% else %}
+                        <span class="badge badge-hard">Failed</span>
+                      {% endif %}
+                    </td>
+                    <td>⏱️ {{ att.formatted_time_taken }}</td>
+                    <td>
+                      <a href="{% url 'quizzes:quiz_result' attempt_id=att.id %}" class="btn btn-sm btn-secondary">
+                        View Review →
+                      </a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div style="padding: 40px 20px; text-align: center; color: var(--text-secondary);">
+            <p style="margin-bottom: 16px;">You haven't taken any quizzes yet.</p>
+            <a href="{% url 'quizzes:home' %}" class="btn btn-sm btn-primary">Explore Quizzes</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Profile Settings & Info -->
+    <div>
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 24px;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 16px;">Edit Profile</h3>
+        
+        <form method="POST">
+          {% csrf_token %}
+          
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" name="first_name" class="form-input" value="{{ user.first_name }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" name="last_name" class="form-input" value="{{ user.last_name }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-input" value="{{ user.email }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Role</label>
+            {{ form.role }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Bio</label>
+            {{ form.bio }}
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+            Save Profile Changes
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

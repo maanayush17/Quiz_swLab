@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}QuizMaster - Modern Quiz Platform{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Interactive timed quiz platform for students and quiz creators with live scoring, private invite links, and question generators.{% endblock %}">
+  
+  <!-- CSS -->
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header>
+    <nav class="navbar">
+      <div class="container nav-container">
+        <!-- Logo -->
+        <a href="{% url 'quizzes:home' %}" class="nav-brand">
+          <span>QuizMaster</span>
+        </a>
+
+        <!-- Links -->
+        <ul class="nav-links">
+          <li><a href="{% url 'quizzes:home' %}" class="nav-link">Quizzes</a></li>
+          <li><a href="{% url 'quizzes:join_private' %}" class="nav-link">Join with Code</a></li>
+          {% if user.is_authenticated %}
+            {% if user.profile.is_setter %}
+              <li><a href="{% url 'quizzes:setter_dashboard' %}" class="nav-link">Host Studio</a></li>
+            {% elif user.profile.is_pending_setter_approval %}
+              <li><a href="{% url 'accounts:profile' %}" class="nav-link" style="color: #f59e0b;" title="Your Setter application is pending approval by Admin">Host (Pending Approval)</a></li>
+            {% endif %}
+            {% if user.is_staff or user.is_superuser %}
+              <li><a href="/admin/" target="_blank" class="nav-link" style="color: #10b981;">Admin Portal</a></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+
+        <!-- User Actions -->
+        <div class="nav-actions">
+          {% if user.is_authenticated %}
+            {% if user.profile.is_setter %}
+              <a href="{% url 'quizzes:setter_quiz_create' %}" class="btn btn-sm btn-primary">+ Create Quiz</a>
+            {% endif %}
+            
+            <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-secondary" title="View Profile">
+              <span class="avatar-mini">{{ user.username|slice:":1"|upper }}</span>
+              <span>{{ user.username }}</span>
+            </a>
+            <a href="{% url 'accounts:logout' %}" class="btn btn-sm btn-secondary" title="Logout">Logout</a>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-secondary">Log In</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-primary">Sign Up</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast Notification Messages -->
+  {% if messages %}
+    <div class="toast-messages">
+      {% for message in messages %}
+        <div class="toast toast-{{ message.tags }}">
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Main Content Body -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

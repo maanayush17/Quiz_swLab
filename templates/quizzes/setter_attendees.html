@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Attendee Gradebook: {{ quiz.title }} - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+  
+  <!-- Back link & Title -->
+  <div style="margin-bottom: 24px;">
+    <a href="{% url 'quizzes:setter_dashboard' %}" style="color: var(--text-secondary); font-size: 0.9rem;">← Back to Host Studio</a>
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-top: 10px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+          <span class="badge badge-{{ quiz.difficulty }}">{{ quiz.get_difficulty_display }}</span>
+          {% if quiz.is_public %}
+            <span class="badge badge-public">Public</span>
+          {% else %}
+            <span class="badge badge-private">🔒 Private</span>
+          {% endif %}
+        </div>
+        <h1 style="font-size: 2.2rem;">👥 Attendee Gradebook</h1>
+        <p style="color: var(--text-secondary); font-size: 1.05rem;">
+          Real-time roster and submission evaluations for <strong>{{ quiz.title }}</strong>.
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        {% if not quiz.is_public %}
+          <button type="button" class="btn btn-secondary copy-link-btn" data-link="{{ request.scheme }}://{{ request.get_host }}{% url 'quizzes:join_private_link' access_code=quiz.access_code %}">
+            📋 Copy Secret Invite Link
+          </button>
+        {% endif %}
+        <a href="{% url 'quizzes:quiz_detail' slug=quiz.slug %}" class="btn btn-outline-primary">View Quiz Page</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance Summary Matrix -->
+  <div class="stats-grid" style="margin-bottom: 32px;">
+    <div class="stat-card">
+      <div class="stat-num">{{ total_unique_students }}</div>
+      <div class="stat-label">Unique Students Attended</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ total_submissions }}</div>
+      <div class="stat-label">Total Submissions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color: var(--accent-emerald);">{{ avg_score_display }}%</div>
+      <div class="stat-label">Average Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ pass_count }} / {{ total_submissions }}</div>
+      <div class="stat-label">Passed Threshold ({{ quiz.pass_percentage }}%)</div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-bar" style="margin-bottom: 24px;">
+    <form method="GET" class="search-box">
+      <span>🔍</span>
+      <input type="text" name="q" value="{{ search_query }}" placeholder="Search by student username or name...">
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+      <button type="submit" class="btn btn-sm btn-primary">Search</button>
+    </form>
+
+    <div class="filter-group">
+      <a href="?{% if search_query %}q={{ search_query }}{% endif %}" class="pill-filter {% if not status_filter %}active{% endif %}">All Submissions</a>
+      <a href="?status=passed{% if search_query %}&q={{ search_query }}{% endif %}" class="pill-filter {% if status_filter == 'passed' %}active{% endif %}">Passed Only</a>
+      <a href="?status=failed{% if search_query %}&q={{ search_query }}{% endif %}" class="pill-filter {% if status_filter == 'failed' %}active{% endif %}">Failed Only</a>
+    </div>
+  </div>
+
+  <!-- Attendees Gradebook Table -->
+  <div class="table-container">
+    {% if attempts %}
+      <div style="overflow-x: auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Attendee / Student</th>
+              <th>Score (Marks)</th>
+              <th>Percentage</th>
+              <th>Status</th>
+              <th>Time Taken</th>
+              <th>Submitted At</th>
+              <th>Answer Sheet</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in attempts %}
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="avatar-mini" style="width: 34px; height: 34px; font-size: 0.9rem;">
+                      {{ att.user.username|slice:":1"|upper }}
+                    </div>
+                    <div>
+                      <div style="font-weight: 700; color: var(--text-primary);">
+                        {{ att.user.get_full_name|default:att.user.username }}
+                      </div>
+                      <div style="font-size: 0.8rem; color: var(--text-muted);">
+                        @{{ att.user.username }} • {{ att.user.email }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div style="font-weight: 700; font-size: 1.05rem;">
+                    {{ att.score }} <span style="font-size: 0.85rem; color: var(--text-muted);">/ {{ att.total_marks }} pts</span>
+                  </div>
+                </td>
+                <td>
+                  <div style="font-weight: 800; color: {% if att.passed %}var(--accent-emerald){% else %}var(--accent-rose){% endif %}; font-size: 1.05rem;">
+                    {{ att.percentage }}%
+                  </div>
+                </td>
+                <td>
+                  {% if att.passed %}
+                    <span class="badge badge-easy">Passed ✓</span>
+                  {% else %}
+                    <span class="badge badge-hard">Failed ✗</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span style="color: var(--text-secondary); font-size: 0.9rem;">⏱️ {{ att.formatted_time_taken }}</span>
+                </td>
+                <td>
+                  <span style="color: var(--text-muted); font-size: 0.85rem;">{{ att.completed_at|date:"M d, Y H:i" }}</span>
+                </td>
+                <td>
+                  <a href="{% url 'quizzes:quiz_result' attempt_id=att.id %}" class="btn btn-sm btn-secondary" target="_blank" title="Inspect individual responses">
+                    Inspect Responses ↗
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+        <div style="font-size: 2.5rem; margin-bottom: 12px;">📊</div>
+        <h3 style="margin-bottom: 8px;">No Attendees Found</h3>
+        <p style="font-size: 0.95rem; color: var(--text-muted); max-width: 500px; margin: 0 auto 20px;">
+          {% if search_query or status_filter %}
+            No submissions matched your search or filters.
+          {% else %}
+            No students have taken this quiz yet. Share your quiz link to invite participants!
+          {% endif %}
+        </p>
+        {% if not quiz.is_public %}
+          <button type="button" class="btn btn-primary copy-link-btn" data-link="{{ request.scheme }}://{{ request.get_host }}{% url 'quizzes:join_private_link' access_code=quiz.access_code %}">
+            📋 Copy Invite Link to Share
+          </button>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

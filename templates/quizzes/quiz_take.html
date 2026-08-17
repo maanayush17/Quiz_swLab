@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Taking: {{ quiz.title }} - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container player-container">
+  
+  <form id="quizForm" method="POST" action="{% url 'quizzes:quiz_submit' slug=quiz.slug %}" data-total-questions="{{ questions|length }}" data-time-limit="{{ time_limit_seconds }}">
+    {% csrf_token %}
+    <input type="hidden" name="time_taken" id="timeTakenInput" value="0">
+
+    <!-- Sticky Header Bar -->
+    <div class="player-header">
+      <div>
+        <span class="badge badge-{{ quiz.difficulty }}" style="margin-bottom: 4px;">{{ quiz.get_difficulty_display }}</span>
+        <h2 style="font-size: 1.25rem; font-weight: 700;">{{ quiz.title }}</h2>
+      </div>
+
+      <!-- Live Animated Timer -->
+      <div id="timerContainer" class="timer-box">
+        <span>⏱️</span>
+        <span id="timerDisplay">--:--</span>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="player-layout">
+      <!-- Left: Active Question -->
+      <div class="question-panel">
+        <div class="questions-deck">
+          {% for question in questions %}
+            <div class="question-card" id="qCard_{{ forloop.counter0 }}" style="display: {% if forloop.first %}block{% else %}none{% endif %};">
+              
+              <div class="q-badge-row">
+                <span class="badge badge-easy" style="font-size: 0.85rem;">Question {{ forloop.counter }} of {{ questions|length }}</span>
+                <span class="badge badge-medium" style="font-size: 0.85rem;">🎯 {{ question.marks }} Mark{{ question.marks|pluralize }}</span>
+              </div>
+
+              <div class="q-prompt">{{ question.prompt }}</div>
+
+              <!-- Choices -->
+              <div class="choices-list">
+                {% for choice in question.choices.all %}
+                  <label class="choice-label" for="choice_{{ choice.id }}">
+                    {% if question.question_type == 'multiple' %}
+                      <input type="checkbox" id="choice_{{ choice.id }}" name="question_{{ question.id }}" value="{{ choice.id }}" class="choice-input">
+                    {% else %}
+                      <input type="radio" id="choice_{{ choice.id }}" name="question_{{ question.id }}" value="{{ choice.id }}" class="choice-input">
+                    {% endif %}
+                    <span>{{ choice.text }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Navigation Buttons (Always visible at panel footer) -->
+        <div class="player-nav-footer" style="margin-top: 20px;">
+          <button type="button" id="prevBtn" class="btn btn-secondary">← Previous</button>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" id="nextBtn" class="btn btn-primary">Next →</button>
+            <button type="submit" id="submitBtn" class="btn btn-success" style="display: none;">✓ Submit Quiz</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Question Palette -->
+      <aside class="palette-card">
+        <div class="palette-title">Question Palette</div>
+        <div class="palette-grid">
+          {% for question in questions %}
+            <button type="button" class="palette-btn {% if forloop.first %}current{% endif %}" data-index="{{ forloop.counter0 }}">
+              {{ forloop.counter }}
+            </button>
+          {% endfor %}
+        </div>
+
+        <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-subtle); padding-top: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="width: 12px; height: 12px; border-radius: 3px; background: rgba(16, 185, 129, 0.4); border: 1px solid var(--accent-emerald);"></span>
+            <span>Answered</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="width: 12px; height: 12px; border-radius: 3px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle);"></span>
+            <span>Unanswered</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="width: 12px; height: 12px; border-radius: 3px; background: var(--primary);"></span>
+            <span>Current</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/quiz_player.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Delete Quiz - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 500px; margin: 60px auto;">
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 36px; text-align: center; box-shadow: var(--shadow-card);">
+    <div style="font-size: 3rem; margin-bottom: 12px;">⚠️</div>
+    <h2 style="font-size: 1.6rem; margin-bottom: 12px;">Delete Quiz?</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 0.95rem;">
+      Are you sure you want to permanently delete <strong>"{{ quiz.title }}"</strong>? This will remove all associated questions and student attempt records.
+    </p>
+
+    <form method="POST">
+      {% csrf_token %}
+      <div style="display: flex; justify-content: center; gap: 12px;">
+        <a href="{% url 'quizzes:setter_dashboard' %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger">Yes, Delete Quiz</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

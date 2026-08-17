@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Join Private Quiz - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; margin: 60px auto;">
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 40px; text-align: center; box-shadow: var(--shadow-card);">
+    <div style="font-size: 3rem; margin-bottom: 16px;">🔑</div>
+    <h1 style="font-size: 2rem; margin-bottom: 12px;">Join a Private Quiz</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 30px; font-size: 0.95rem;">
+      Private quizzes are invitation-only and hidden from public explore feeds. Enter the secret access link or code provided by your quiz setter/host.
+    </p>
+
+    <form method="POST" action="{% url 'quizzes:join_private' %}">
+      {% csrf_token %}
+      <div class="form-group" style="text-align: left; margin-bottom: 24px;">
+        <label class="form-label">Secret Access Code or Invite URL:</label>
+        <input type="text" name="access_code" required class="form-input" placeholder="e.g. e7f12a34-5b67-4c89-a012-3456789abcde or paste full link" style="font-size: 1rem; padding: 14px 18px;">
+      </div>
+
+      <button type="submit" class="btn btn-lg btn-primary" style="width: 100%;">
+        ⚡ Unlock & Enter Quiz
+      </button>
+    </form>
+
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-muted);">
+      <p>💡 Tip: If you were given a direct URL like <code>/quiz/join/your-uuid-code/</code>, simply opening it in your browser will also bring you straight to the quiz!</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

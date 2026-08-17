@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Log In - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 480px; margin: 60px auto;">
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-card);">
+    
+    <div style="text-align: center; margin-bottom: 24px;">
+      <h1 style="font-size: 1.6rem; margin-bottom: 6px;">Sign In</h1>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;">Sign in to your QuizMaster account</p>
+    </div>
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" required autofocus class="form-input" placeholder="Enter username">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" required class="form-input" placeholder="••••••••">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 12px; font-size: 1rem;">
+        Log In
+      </button>
+    </form>
+
+    <div style="margin-top: 24px; text-align: center; font-size: 0.9rem; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 20px;">
+      Don't have an account? <a href="{% url 'accounts:register' %}" style="color: var(--primary); font-weight: 600;">Sign up free</a>
+    </div>
+
+    <!-- Quick Demo Credential Helper -->
+    <div style="margin-top: 20px; padding: 12px; background: var(--bg-surface-elevated); border-radius: var(--radius-md); font-size: 0.8rem; color: var(--text-muted);">
+      <strong style="color: var(--text-secondary);">Demo Test Logins:</strong><br>
+      • Host / Setter: <code>setter_sarah</code> / <code>password123</code><br>
+      • Student Attender: <code>student_alex</code> / <code>password123</code><br>
+      • Admin: <code>admin</code> / <code>admin123</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

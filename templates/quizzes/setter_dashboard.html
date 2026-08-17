@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Quiz Setter Studio - QuizMaster{% endblock %}
+
+{% block content %}
+<div class="container" style="margin: 40px auto;">
+  
+  <!-- Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <div class="hero-badge" style="margin-bottom: 8px;">👑 Quiz Setter & Host Studio</div>
+      <h1 style="font-size: 2.2rem;">Your Quiz Management Hub</h1>
+      <p style="color: var(--text-secondary);">Manage assessments, track student attendance, inspect gradebooks, and share private quiz links.</p>
+    </div>
+
+    <a href="{% url 'quizzes:setter_quiz_create' %}" class="btn btn-primary" style="font-size: 1rem;">
+      + Create New Quiz
+    </a>
+  </div>
+
+  <!-- Setter Stats Matrix -->
+  <div class="stats-grid" style="margin-bottom: 36px;">
+    <div class="stat-card">
+      <div class="stat-num">{{ total_created }}</div>
+      <div class="stat-label">Quizzes Hosted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ total_attendees }}</div>
+      <div class="stat-label">Unique Students Attended</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ total_submissions }}</div>
+      <div class="stat-label">Total Submissions Evaluated</div>
+    </div>
+  </div>
+
+  <!-- Quiz Table -->
+  <div class="table-container">
+    <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="font-size: 1.25rem;">Hosted Quizzes</h2>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">{{ user_quizzes.count }} Quizzes Total</span>
+    </div>
+
+    {% if user_quizzes %}
+      <div style="overflow-x: auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Quiz Title</th>
+              <th>Visibility</th>
+              <th>Difficulty</th>
+              <th>Questions / Marks</th>
+              <th>Attendees</th>
+              <th>Avg. Score</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for quiz in user_quizzes %}
+              <tr>
+                <td>
+                  <div style="font-weight: 700; color: var(--text-primary); font-size: 1rem;">
+                    <a href="{% url 'quizzes:quiz_detail' slug=quiz.slug %}" style="color: inherit;">{{ quiz.title }}</a>
+                  </div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                    {{ quiz.category.name|default:'General' }} • ⏱️ {{ quiz.time_limit_mins }} mins • Pass: {{ quiz.pass_percentage }}%
+                  </div>
+                </td>
+                <td>
+                  {% if quiz.is_public %}
+                    <span class="badge badge-public">Public</span>
+                  {% else %}
+                    <span class="badge badge-private">🔒 Private (Link Only)</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge badge-{{ quiz.difficulty }}">{{ quiz.get_difficulty_display }}</span>
+                </td>
+                <td>
+                  <div style="font-weight: 600;">{{ quiz.total_questions }} Qs / {{ quiz.total_marks }} Marks</div>
+                </td>
+                <td>
+                  <div style="font-weight: 700; color: var(--accent-cyan);">
+                    👥 {{ quiz.total_attendees }} Students
+                  </div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">{{ quiz.total_attempts }} submissions</div>
+                </td>
+                <td>
+                  <div style="font-weight: 700; color: {% if quiz.average_score >= 60 %}var(--accent-emerald){% else %}var(--accent-amber){% endif %};">
+                    {{ quiz.average_score }}%
+                  </div>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="{% url 'quizzes:setter_attendees' slug=quiz.slug %}" class="btn btn-sm btn-outline-primary" title="Inspect Student Gradebook">
+                      👥 Gradebook ({{ quiz.total_attendees }})
+                    </a>
+
+                    {% if not quiz.is_public %}
+                      <button type="button" class="btn btn-sm btn-secondary copy-link-btn" data-link="{{ request.scheme }}://{{ request.get_host }}{% url 'quizzes:join_private_link' access_code=quiz.access_code %}" title="Copy Private Invite Link">
+                        📋 Copy Link
+                      </button>
+                    {% endif %}
+
+                    <a href="{% url 'quizzes:setter_quiz_edit' slug=quiz.slug %}" class="btn btn-sm btn-secondary" title="Edit Quiz">
+                      ✏️
+                    </a>
+
+                    <a href="{% url 'quizzes:setter_quiz_delete' slug=quiz.slug %}" class="btn btn-sm btn-danger" title="Delete Quiz">
+                      🗑️
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+        <div style="font-size: 2.5rem; margin-bottom: 12px;">📝</div>
+        <h3 style="margin-bottom: 8px;">No Quizzes Created Yet</h3>
+        <p style="margin-bottom: 24px; font-size: 0.95rem;">Start by creating your first quiz, setting custom marks, or fetching instant questions from Open Trivia API!</p>
+        <a href="{% url 'quizzes:setter_quiz_create' %}" class="btn btn-primary">+ Create Your First Quiz</a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
